@@ -21,6 +21,7 @@ app.use(
     origin: [
       "http://localhost:5173",
       "https://controlled-submission-frontend-github.onrender.com",
+      "https://controlled-submission-frontend.vercel.app",
     ],
     credentials: true,
   })
