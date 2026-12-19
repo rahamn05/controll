@@ -93,8 +93,4 @@ async function startServer() {
   }
 }
 
-<<<<<<< HEAD
 startServer();
-=======
-startServer();
->>>>>>> 49422e7 (updated users)
