@@ -16,9 +16,14 @@ const {
 
 const app = express();
 
-const allowedOrigins = process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(",").map((origin) => origin.trim())
-  : [];
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://controlled-submission-frontend-github.onrender.com",
+  "https://controlled-submission-frontend.vercel.app",
+  ...(process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean)
+    : []),
+];
 
 app.use(
   cors({
