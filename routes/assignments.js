@@ -1,6 +1,10 @@
 const express = require("express");
 const Assignment = require("../models/Assignment");
+<<<<<<< HEAD
 const { protect, adminOnly } = require("../middleware/auth");
+=======
+const { protect, facultyOrAdmin } = require("../middleware/auth");
+>>>>>>> 49422e7 (updated users)
 
 const router = express.Router();
 
@@ -22,8 +26,13 @@ router.get("/", async (req, res) => {
   }
 });
 
+<<<<<<< HEAD
 // Admin creates assignment
 router.post("/", adminOnly, async (req, res) => {
+=======
+// Faculty (and Admin override) creates assignment + deadline
+router.post("/", facultyOrAdmin, async (req, res) => {
+>>>>>>> 49422e7 (updated users)
   try {
     const { title, description, deadline } = req.body;
     const selectedDeadline = new Date(deadline);
@@ -38,7 +47,11 @@ router.post("/", adminOnly, async (req, res) => {
       });
     }
 
+<<<<<<< HEAD
     if (selectedDeadline < new Date()) {
+=======
+    if (selectedDeadline <= new Date()) {
+>>>>>>> 49422e7 (updated users)
       return res.status(400).json({
         message: "Please select a future deadline."
       });
@@ -60,11 +73,18 @@ router.post("/", adminOnly, async (req, res) => {
   }
 });
 
+<<<<<<< HEAD
 // Admin edits an assignment and its deadline
 router.patch("/:id", adminOnly, async (req, res) => {
   try {
     const { title, description, deadline } = req.body;
 
+=======
+// Faculty (and Admin override) edits an assignment and its deadline
+router.patch("/:id", facultyOrAdmin, async (req, res) => {
+  try {
+    const { title, description, deadline } = req.body;
+>>>>>>> 49422e7 (updated users)
     const updates = {};
 
     if (typeof title === "string") {
@@ -73,7 +93,10 @@ router.patch("/:id", adminOnly, async (req, res) => {
           message: "Assignment title cannot be empty."
         });
       }
+<<<<<<< HEAD
 
+=======
+>>>>>>> 49422e7 (updated users)
       updates.title = title.trim();
     }
 
@@ -117,8 +140,13 @@ router.patch("/:id", adminOnly, async (req, res) => {
   }
 });
 
+<<<<<<< HEAD
 // Admin activates or deactivates an assignment
 router.patch("/:id/status", adminOnly, async (req, res) => {
+=======
+// Faculty (and Admin override) activates or deactivates an assignment
+router.patch("/:id/status", facultyOrAdmin, async (req, res) => {
+>>>>>>> 49422e7 (updated users)
   try {
     const assignment = await Assignment.findByIdAndUpdate(
       req.params.id,

@@ -31,14 +31,26 @@ async function protect(req, res, next) {
   }
 }
 
-function adminOnly(req, res, next) {
-  if (req.user && req.user.role === "admin") {
-    return next();
-  }
+function authorizeRoles(...allowedRoles) {
+  return (req, res, next) => {
+    if (!req.user || !allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        message: "You do not have permission to perform this action"
+      });
+    }
 
-  return res.status(403).json({
-    message: "Admin access required"
-  });
+    return next();
+  };
 }
 
-module.exports = { protect, adminOnly };
+const adminOnly = authorizeRoles("admin");
+const facultyOnly = authorizeRoles("faculty");
+const facultyOrAdmin = authorizeRoles("faculty", "admin");
+
+module.exports = {
+  protect,
+  adminOnly,
+  facultyOnly,
+  facultyOrAdmin,
+  authorizeRoles
+};

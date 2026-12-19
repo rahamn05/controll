@@ -6,7 +6,7 @@ const crypto = require("crypto");
 
 const Submission = require("../models/submission");
 const Assignment = require("../models/Assignment");
-const { protect, adminOnly } = require("../middleware/auth");
+const { protect, facultyOrAdmin } = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -44,12 +44,10 @@ const upload = multer({
 
 router.use(protect);
 
-// Admin views submissions for one specific assignment
-router.get("/assignment/:assignmentId", adminOnly, async (req, res) => {
+// Faculty or Admin views submissions for one specific assignment
+router.get("/assignment/:assignmentId", facultyOrAdmin, async (req, res) => {
   try {
-    const assignment = await Assignment.findById(
-      req.params.assignmentId
-    );
+    const assignment = await Assignment.findById(req.params.assignmentId);
 
     if (!assignment) {
       return res.status(404).json({
@@ -70,7 +68,6 @@ router.get("/assignment/:assignmentId", adminOnly, async (req, res) => {
     });
   } catch (error) {
     console.error("Assignment submissions error:", error);
-
     res.status(500).json({
       message: "Could not load assignment submissions"
     });
@@ -89,7 +86,7 @@ async function removeUploadedFile(filePath) {
   }
 }
 
-// Submit assignment
+// Student submits PDF assignment before deadline
 router.post("/", upload.single("pdf"), async (req, res) => {
   let savedFilePath;
 
@@ -135,7 +132,7 @@ router.post("/", upload.single("pdf"), async (req, res) => {
       });
     }
 
-    if (assignment.deadline < new Date()) {
+    if (new Date(assignment.deadline) < new Date()) {
       await removeUploadedFile(savedFilePath);
 
       return res.status(400).json({
@@ -182,20 +179,17 @@ router.post("/", upload.single("pdf"), async (req, res) => {
     }
 
     console.error("Submission error:", error);
-
     res.status(500).json({
       message: error.message || "Submission failed"
     });
   }
 });
 
-// Student gets own submissions; admin gets all.
+// Student gets own submissions; faculty and admin get all
 router.get("/", async (req, res) => {
   try {
-    const filter =
-      req.user.role === "admin"
-        ? {}
-        : { student: req.user._id };
+    const canViewAll = ["faculty", "admin"].includes(req.user.role);
+    const filter = canViewAll ? {} : { student: req.user._id };
 
     const submissions = await Submission.find(filter)
       .populate("student", "name email studentId")
@@ -205,14 +199,13 @@ router.get("/", async (req, res) => {
     res.json(submissions);
   } catch (error) {
     console.error("Load submissions error:", error);
-
     res.status(500).json({
       message: "Could not load submissions"
     });
   }
 });
 
-// Download submission file
+// Download submission file (owner, faculty, or admin)
 router.get("/:id/download", async (req, res) => {
   try {
     const submission = await Submission.findById(req.params.id);
@@ -226,17 +219,15 @@ router.get("/:id/download", async (req, res) => {
     const isOwner =
       submission.student &&
       submission.student.toString() === req.user._id.toString();
+    const canReview = ["faculty", "admin"].includes(req.user.role);
 
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!canReview && !isOwner) {
       return res.status(403).json({
         message: "You cannot download this file"
       });
     }
 
-    if (
-      !submission.filePath ||
-      !fs.existsSync(submission.filePath)
-    ) {
+    if (!submission.filePath || !fs.existsSync(submission.filePath)) {
       return res.status(404).json({
         message: "File not found on server"
       });
@@ -248,19 +239,21 @@ router.get("/:id/download", async (req, res) => {
     );
   } catch (error) {
     console.error("Download error:", error);
-
     res.status(500).json({
       message: "Download failed"
     });
   }
 });
 
-// Admin updates submission status
-router.patch("/:id/status", adminOnly, async (req, res) => {
+// Faculty (or Admin) updates submission status
+router.patch("/:id/status", facultyOrAdmin, async (req, res) => {
   try {
-    const allowed = ["Submitted", "Reviewed", "Rejected"];
+    const allowed = ["Pending", "Submitted", "Reviewed", "Approved", "Rejected"];
+    const rawStatus = String(req.body.status || "").trim();
+    const formattedStatus =
+      rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1).toLowerCase();
 
-    if (!allowed.includes(req.body.status)) {
+    if (!allowed.includes(formattedStatus)) {
       return res.status(400).json({
         message: "Invalid status"
       });
@@ -268,7 +261,7 @@ router.patch("/:id/status", adminOnly, async (req, res) => {
 
     const submission = await Submission.findByIdAndUpdate(
       req.params.id,
-      { status: req.body.status },
+      { status: formattedStatus },
       { new: true, runValidators: true }
     );
 
@@ -281,7 +274,6 @@ router.patch("/:id/status", adminOnly, async (req, res) => {
     res.json(submission);
   } catch (error) {
     console.error("Update submission status error:", error);
-
     res.status(500).json({
       message: "Could not update status"
     });

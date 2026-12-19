@@ -21,9 +21,14 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["admin", "student"],
+      enum: ["admin", "faculty" ,"student"],
       required: true,
       default: "student"
+    },
+    facultyId: {
+      type: String,
+      unique: true,
+      sparse: true
     },
     studentId: {
       type: String,

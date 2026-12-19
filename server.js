@@ -16,17 +16,23 @@ const {
 
 const app = express();
 
+const allowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(",").map((origin) => origin.trim())
+  : [];
+
 app.use(
   cors({
-    origin: [
-      "http://localhost:5173",
-      "https://controlled-submission-frontend-github.onrender.com",
-      "https://controlled-submission-frontend.vercel.app",
-    ],
+    origin: function (origin, callback) {
+      // Allow requests with no origin (e.g., Postman, curl, server-to-server)
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error(`Origin ${origin} not allowed by CORS`));
+      }
+    },
     credentials: true,
   })
 );
-
 app.use(express.json());
 
 app.get("/", (req, res) => {
@@ -87,4 +93,8 @@ async function startServer() {
   }
 }
 
+<<<<<<< HEAD
 startServer();
+=======
+startServer();
+>>>>>>> 49422e7 (updated users)
